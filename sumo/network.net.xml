@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<net version="1.9" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <!-- Two junctions -->
+    <junction id="J1" x="0.0" y="0.0" type="priority"/>
+    <junction id="J2" x="100.0" y="0.0" type="priority"/>
+
+    <!-- One road from J1 -> J2 -->
+    <edge id="e1" from="J1" to="J2" priority="1" numLanes="1" speed="10"/>
+</net>
