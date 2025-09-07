@@ -1,15 +1,22 @@
 import traci
 import sumolib
 
-def run():
-    step = 0
-    while step < 100:  # run for 100 steps (seconds)
-        traci.simulationStep()
-        print("Step:", step, "Cars on road e1:", traci.edge.getLastStepVehicleNumber("e1"))
-        step += 1
-    traci.close()
+# Path to SUMO config
+sumo_config = "run.sumocfg"
 
-if _name_ == "_main_":
-    sumoBinary = sumolib.checkBinary('sumo-gui')  # use "sumo" (no GUI) or "sumo-gui" (with GUI)
-    traci.start([sumoBinary, "-c", "config.sumocfg"])
-    run()
+# Use SUMO GUI (so you can see simulation)
+sumoBinary = sumolib.checkBinary("sumo-gui")
+
+# Start SUMO with TraCI
+traci.start([sumoBinary, "-c", sumo_config, "start"])
+
+print("SUMO simulation started!")
+
+# Run simulation for 50 steps
+for step in range(50):
+    print(f"Step: {step}")
+    traci.simulationStep()
+
+# Close SUMO
+traci.close()
+print("Simulation finished.")

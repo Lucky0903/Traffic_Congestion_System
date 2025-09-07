@@ -1,59 +1,82 @@
+# dashboard/dashboard.py
 import streamlit as st
 import pandas as pd
-import time
-import random
+import traci
+import sumolib
+from pathlib import Path
+import sys
+from pathlib import Path
 
-# ----------------------------------------
-# 1. Title and description
-# ----------------------------------------
-st.set_page_config(page_title="Smart Traffic Management", layout="wide")
+# Ensure cv/ is in Python path
+sys.path.append(str(Path(__file__).resolve().parent.parent / "cv"))
 
-st.title("🚦 Smart Traffic Management Dashboard")
-st.write("AI-powered system to optimize signal timings and reduce urban congestion.")
+import detector
 
-# ----------------------------------------
-# 2. Sidebar controls
-# ----------------------------------------
-st.sidebar.header("⚙ Controls")
-start_sim = st.sidebar.button("▶ Start Simulation")
-stop_sim = st.sidebar.button("⏹ Stop Simulation")
-signal_choice = st.sidebar.selectbox("Select Signal to Monitor", ["Signal A", "Signal B", "Signal C", "Signal D"])
+# --- Streamlit page setup ---
+st.set_page_config(page_title="Smart Traffic Dashboard", layout="wide")
 
-# ----------------------------------------
-# 3. Simulation data (placeholder)
-# ----------------------------------------
-# In real project: This will come from SUMO + YOLO + RL model
-def generate_fake_data():
-    return {
-        "Signal A": random.randint(5, 50),
-        "Signal B": random.randint(10, 70),
-        "Signal C": random.randint(0, 30),
-        "Signal D": random.randint(20, 80)
-    }
+st.title("🚦 Smart Traffic Dashboard")
 
-# ----------------------------------------
-# 4. Live traffic update
-# ----------------------------------------
-if start_sim and not stop_sim:
-    st.subheader("📊 Live Traffic Data")
-    placeholder = st.empty()
+# --- Paths ---
+ROOT = Path(__file__).resolve().parent.parent
+SUMO_DIR = ROOT / "sumo"
+CFG_FILE = str(SUMO_DIR / "run.sumocfg")
 
-    for i in range(20):  # run simulation for 20 updates
-        data = generate_fake_data()
-        df = pd.DataFrame(list(data.items()), columns=["Signal", "Vehicle Count"])
+# --- SUMO runner function ---
+def run_sumo(steps=50):
+    """Run SUMO simulation and return vehicle counts per step."""
+    sim_data = []
+    sumoBinary = sumolib.checkBinary("sumo-gui")  # GUI version
+    traci.start([sumoBinary, "-c", CFG_FILE, "--start", "--quit-on-end"])
 
-        with placeholder.container():
-            st.bar_chart(df.set_index("Signal"))
-            st.metric(label="Current Focus", value=signal_choice, delta=f"Cars: {data[signal_choice]}")
+    for step in range(steps):
+        traci.simulationStep()
+        veh_count = traci.simulation.getMinExpectedNumber()
+        sim_data.append({"step": step, "vehicles": veh_count})
+    traci.close()
+    return sim_data
 
-        time.sleep(1)
 
-# ----------------------------------------
-# 5. Results section
-# ----------------------------------------
-st.subheader("📉 Expected Outcome")
-st.write("""
-- Reduce average commute time by *10%*
-- Optimize green light timing dynamically
-- Dashboard for monitoring congestion
-""")
+# --- Sidebar Navigation ---
+st.sidebar.title("Navigation")
+mode = st.sidebar.radio("Choose Mode:", ["YOLO Detection", "SUMO Simulation"])
+
+# ==========================================================
+# 🔹 YOLO Detection Section
+# ==========================================================
+if mode == "YOLO Detection":
+    st.header("🟢 YOLO Vehicle Detection")
+
+    option = st.radio("Choose Input Source", ["Webcam", "Upload Image"])
+
+    if option == "Webcam":
+        col1, col2 = st.columns(2)
+
+        with col1:
+            if st.button("Start Webcam Detection"):
+                detector.start_webcam_detection()
+
+        with col2:
+            if st.button("Stop Webcam Detection"):
+                detector.stop_webcam_detection()
+
+    elif option == "Upload Image":
+        uploaded_file = st.file_uploader("Upload an Image", type=["jpg", "jpeg", "png"])
+        if uploaded_file is not None:
+            detector.detect_on_image(uploaded_file)
+
+
+# ==========================================================
+# 🔹 SUMO Simulation Section
+# ==========================================================
+elif mode == "SUMO Simulation":
+    st.header("🟢 SUMO Traffic Simulation")
+
+    if st.button("▶ Run SUMO Simulation"):
+        st.info("Running SUMO... Please wait.")
+        sim_data = run_sumo(steps=50)
+        df = pd.DataFrame(sim_data)
+
+        st.subheader("📊 Vehicles per Step")
+        st.line_chart(df.set_index("step"))
+        st.dataframe(df)

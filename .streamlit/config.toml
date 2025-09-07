@@ -1,0 +1,6 @@
+[theme]
+primaryColor="#FF4B4B"              # Red accent (for traffic/alerts)
+backgroundColor="#0E1117"           # Dark background
+secondaryBackgroundColor="#262730"  # Cards/panels
+textColor="#FAFAFA"                 # White text
+font="sans serif"
